@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lanternfall — a roguelike deckbuilder</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#f3e9d2;--dim:#b9ac8d;--amber:#ffb347;--ember:#ff7a45;--teal:#2dd4bf;--red:#fb7185;--panel:#14202bd9;--line:#3d5a6b}
+body{font-family:Georgia,'Times New Roman',serif;background:#0b2233;color:var(--ink);min-height:100vh;overflow-x:hidden}
+#app{max-width:1280px;margin:0 auto;padding:14px 20px 10px;position:relative}
+header{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 18px}
+.logo{font-size:26px;letter-spacing:2px;color:var(--amber);font-variant:small-caps;white-space:nowrap}
+.logo small{display:block;font-size:11px;letter-spacing:3px;color:var(--dim)}
+.stat{font-size:15px;white-space:nowrap}.stat b{color:#fff}
+.bar{width:150px;height:12px;background:#3a1620;border:1px solid #7f2d3d;border-radius:7px;overflow:hidden;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e11d48,#fb7185)}
+.relics{margin-left:auto;display:flex;gap:6px}
+.relic{width:34px;height:34px;border:1px solid var(--amber);border-radius:50%;background:#2a2113;display:grid;place-items:center;font-size:16px;color:var(--amber)}
+button{font-family:inherit;cursor:pointer}
+.btn{background:#7c2d12;color:#ffe9c9;border:1px solid var(--amber);border-radius:10px;padding:10px 20px;font-size:16px;letter-spacing:1px}
+.btn:hover{background:#9a3412}.btn:disabled{opacity:.45;cursor:default}
+.stage{position:relative;height:398px;margin-top:12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0d2a3f 0 55%,#274435 55% 56%,#1c3524 56%)}
+.moon{position:absolute;right:90px;top:34px;width:74px;height:74px;border-radius:50%;background:#fde68a;box-shadow:0 0 34px 8px #f59e0b44}
+.hills{position:absolute;left:0;right:0;bottom:120px;height:150px;background:#0d2b33;clip-path:polygon(0 70%,12% 38%,26% 62%,40% 25%,55% 58%,68% 30%,82% 60%,100% 35%,100% 100%,0 100%)}
+.pines{position:absolute;left:0;right:0;bottom:96px;height:120px;background:#081c22;clip-path:polygon(0 100%,3% 45%,6% 100%,10% 30%,14% 100%,20% 50%,24% 100%,31% 35%,35% 100%,44% 55%,48% 100%,57% 40%,61% 100%,70% 52%,74% 100%,83% 32%,87% 100%,94% 48%,97% 100%,100% 60%,100% 100%)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:104px;background:#1e3a28}
+.hero{position:absolute;left:120px;bottom:74px;text-align:center;width:190px}
+.hero .name,.enemy .name{font-variant:small-caps;letter-spacing:1px;font-size:17px;text-shadow:0 2px 4px #000}
+.plate{background:#0b1620cc;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:2px;font-size:14px}
+.plate .bar{width:130px}
+.chip{display:inline-block;border-radius:8px;padding:1px 8px;margin:2px 2px 0;font-size:12.5px;border:1px solid}
+.block{color:#93c5fd;border-color:#3b82f6;background:#172554}.str{color:#fca5a5;border-color:#ef4444;background:#450a0a}
+.vuln{color:#f0abfc;border-color:#d946ef;background:#4a044e}.weak{color:#a5b4fc;border-color:#6366f1;background:#1e1b4b}
+.enemies{position:absolute;right:56px;bottom:70px;display:flex;gap:34px;align-items:flex-end}
+.enemy{width:200px;text-align:center;position:relative;border-radius:14px;padding:4px}
+.enemy.targetable{outline:2px dashed var(--amber);cursor:pointer;background:#ffb34714}
+.enemy.dead{opacity:.25;filter:grayscale(1)}
+.intent{display:inline-block;background:#451a03;border:1px solid var(--ember);color:#fed7aa;border-radius:999px;padding:4px 14px;font-size:15px;margin-bottom:4px}
+.intent.def{background:#172554;border-color:#60a5fa;color:#bfdbfe}.intent.buff{background:#3b0764;border-color:#c084fc;color:#e9d5ff}
+.float{position:absolute;font-size:30px;font-weight:bold;color:#fde047;text-shadow:0 2px 0 #7c2d12;animation:rise 1.1s forwards;pointer-events:none;z-index:5}
+@keyframes rise{to{transform:translateY(-64px);opacity:0}}
+.banner{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#0b1620d9;border:1px solid var(--amber);color:#ffe9c9;border-radius:999px;padding:7px 22px;font-size:16px;letter-spacing:1px;white-space:nowrap;z-index:4}
+.log{position:absolute;left:14px;top:14px;width:250px;background:#0b1620b8;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--dim);line-height:1.45;z-index:3}
+.handzone{display:flex;align-items:flex-end;gap:14px;margin-top:8px}
+.pile{width:86px;text-align:center;flex:none}
+.pile .stack{height:104px;border-radius:10px;border:2px solid var(--line);background:repeating-linear-gradient(45deg,#17384a 0 10px,#102a3a 10px 20px);display:grid;place-items:center;font-size:30px;color:var(--amber)}
+.pile.discard .stack{background:repeating-linear-gradient(-45deg,#3a2a17 0 10px,#2a1e10 10px 20px)}
+.pile label{font-size:13px;color:var(--dim);letter-spacing:1px}
+.energy{width:92px;height:92px;flex:none;border-radius:50%;background:#f59e0b;border:3px solid #fbbf24;display:grid;place-items:center;color:#451a03;font-size:30px;font-weight:bold;}
+.energy small{font-size:11px;letter-spacing:2px;display:block;text-align:center;line-height:1}
+.hand{flex:1;display:flex;justify-content:center;min-height:222px;padding-top:16px}
+.card{width:152px;height:208px;flex:none;margin:0 3px;border-radius:13px;border:2px solid;padding:9px 10px;position:relative;cursor:pointer;transition:transform .15s;box-shadow:0 6px 10px #0008;color:#1c1917}
+.card:hover,.card.sel{transform:translateY(-26px) rotate(0deg)!important;z-index:9}
+.card.sel{outline:3px solid #fff}
+.card.atk{background:linear-gradient(180deg,#fca5a5 0 34%,#fff1e6 34%);border-color:#b91c1c}
+.card.skl{background:linear-gradient(180deg,#67e8f9 0 34%,#ecfeff 34%);border-color:#0e7490}
+.card.pwr{background:linear-gradient(180deg,#c4b5fd 0 34%,#faf5ff 34%);border-color:#7e22ce}
+.card .cost{position:absolute;left:-8px;top:-8px;width:36px;height:36px;border-radius:50%;background:#f59e0b;border:2px solid #92400e;display:grid;place-items:center;font-weight:bold;font-size:19px;color:#451a03}
+.card h3{font-size:16.5px;text-align:center;font-variant:small-caps;min-height:40px}
+.card .art{height:62px;border-radius:8px;background:#0f2436;display:grid;place-items:center;margin:2px 0 7px}
+.card .type{text-align:center;font-size:11.5px;letter-spacing:2px;color:#57534e}
+.card p{font-size:13.5px;line-height:1.35;text-align:center;margin-top:4px}
+.card.unplayable{filter:grayscale(.75) brightness(.75)}
+.card .key{position:absolute;right:7px;top:5px;font-size:11px;color:#78716c;border:1px solid #a8a29e;border-radius:4px;padding:0 5px}
+.side{flex:none;width:150px;text-align:center;display:flex;flex-direction:column;gap:10px}
+.hint{text-align:center;color:var(--dim);font-size:14px;margin-top:4px}
+.panel{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 30px;position:relative}
+.panel h2{color:var(--amber);font-variant:small-caps;letter-spacing:2px;font-size:30px;text-align:center}
+.panel .sub{text-align:center;color:var(--dim);margin:6px 0 16px;font-size:16px}
+.mapwrap{position:relative;height:560px;background:linear-gradient(180deg,#0a1e2e,#12303a 70%,#1a2b22);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.node{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:2px solid var(--line);background:#14202b;display:grid;place-items:center;font-size:23px;color:var(--dim);z-index:2}
+.node.avail{border-color:var(--amber);color:#ffe9c9;cursor:pointer;box-shadow:0 0 18px #f59e0b88}
+.node.avail:hover{transform:scale(1.14)}
+.node.done{background:#14532d;border-color:#4ade80;color:#bbf7d0}
+.node.boss{width:78px;height:78px;margin:-39px;font-size:34px;border-color:var(--red);color:#fecdd3;background:#450a0a}
+.node span{position:absolute;left:62px;top:18px;font-size:12px;letter-spacing:1px;white-space:nowrap;background:#0b1620cc;padding:1px 7px;border-radius:6px}
+.node.boss span{left:84px;top:28px}
+.choices{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.choices .card{margin:0}.choices .card:hover{transform:translateY(-12px)}
+.bigbtn{display:block;margin:18px auto 4px}
+.end{text-align:center;padding:70px 30px}
+.end h2{font-size:52px}.end p{font-size:19px;color:var(--dim);line-height:1.7;margin:14px 0}
+.shoprow{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.price{text-align:center;color:var(--amber);font-size:17px;margin-top:6px}
+@media(max-width:900px){.log{display:none}.hero{left:10px}.enemies{right:6px;gap:8px}.enemy{width:150px}}
+</style></head><body>
+<div id="app"></div>
+<script>
+'use strict';
+/* Lanternfall — an original roguelike deckbuilder. One file, no network.
+   Sections: card catalogue / foes / run state / map / combat / rewards / render. */
+
+/* ---------- card catalogue ---------- */
+const CARDS={
+ strike:{name:'Lantern Strike',cost:1,type:'atk',rar:'starter',art:'flame',text:'Deal 6 damage.',dmg:6},
+ guard:{name:'Ember Guard',cost:1,type:'skl',rar:'starter',art:'shield',text:'Gain 5 Block.',block:5},
+ cleave:{name:'Wide Wick',cost:1,type:'atk',rar:'common',art:'arc',text:'Deal 4 damage to ALL enemies.',dmg:4,all:1},
+ jab:{name:'Spark Jab',cost:0,type:'atk',rar:'common',art:'spark',text:'Deal 3 damage. Draw 1 card.',dmg:3,draw:1},
+ oil:{name:'Oilskin Coat',cost:1,type:'skl',rar:'common',art:'coat',text:'Gain 8 Block.',block:8},
+ feint:{name:'Smoke Feint',cost:1,type:'skl',rar:'common',art:'smoke',text:'Apply 2 Weak. Draw 1 card.',weak:2,draw:1},
+ kindle:{name:'Kindle',cost:0,type:'skl',rar:'common',art:'flame',text:'Gain 1 Energy. Exhaust.',energy:1,exhaust:1},
+ heavy:{name:'Bell Hammer',cost:2,type:'atk',rar:'uncommon',art:'bell',text:'Deal 14 damage.',dmg:14},
+ pierce:{name:'Glass Shard',cost:1,type:'atk',rar:'uncommon',art:'shard',text:'Deal 7 damage. Apply 1 Vulnerable.',dmg:7,vuln:1},
+ rally:{name:'Second Wind',cost:1,type:'skl',rar:'uncommon',art:'wind',text:'Draw 2 cards.',draw:2},
+ wall:{name:'Stone Hearth',cost:2,type:'skl',rar:'uncommon',art:'wall',text:'Gain 14 Block.',block:14},
+ siphon:{name:'Wick Siphon',cost:1,type:'atk',rar:'uncommon',art:'wick',text:'Deal 5 damage. Heal 3 HP.',dmg:5,heal:3},
+ twin:{name:'Twin Flames',cost:1,type:'atk',rar:'uncommon',art:'twin',text:'Deal 4 damage twice.',dmg:4,hits:2},
+ focus:{name:'Steady Hand',cost:1,type:'pwr',rar:'rare',art:'hand',text:'Power: gain 1 Strength.',str:1},
+ pyre:{name:'Signal Pyre',cost:2,type:'pwr',rar:'rare',art:'pyre',text:'Power: at turn start, gain 4 Block.',pyre:4},
+ storm:{name:'Cinder Storm',cost:2,type:'atk',rar:'rare',art:'storm',text:'Deal 9 damage to ALL. Apply 1 Weak to ALL.',dmg:9,all:1,weak:1},
+ feast:{name:'Traveler’s Feast',cost:1,type:'skl',rar:'rare',art:'feast',text:'Heal 8 HP. Exhaust.',heal:8,exhaust:1},
+ dash:{name:'Lantern Dash',cost:1,type:'skl',rar:'common',art:'dash',text:'Gain 4 Block. Draw 1 card.',block:4,draw:1},
+};
+const REWARD_POOL=['cleave','jab','oil','feint','kindle','heavy','pierce','rally','wall','siphon','twin','dash','focus','pyre','storm','feast'];
+
+/* ---------- foes ---------- */
+const FOES={
+ moth:{name:'Ash Moth',hp:26,hue:'#c4b5fd',shape:'moth',moves:[['atk',6],['atk',8],['buff',2]]},
+ hound:{name:'Cinder Hound',hp:34,hue:'#fb923c',shape:'hound',moves:[['atk',7],['multi',4],['atk',9]]},
+ warden:{name:'Toll Warden',hp:44,hue:'#93c5fd',shape:'warden',moves:[['atk',8],['def',10],['atk',11]]},
+ cultist:{name:'Hollow Chanter',hp:30,hue:'#f0abfc',shape:'chanter',moves:[['buff',2],['atk',7],['atk',10]]},
+ brute:{name:'Quarry Brute',hp:58,hue:'#fca5a5',shape:'brute',moves:[['atk',12],['def',12],['atk',15]]},
+ boss:{name:'The Drowned Bellkeeper',hp:120,hue:'#fde68a',shape:'bellkeeper',moves:[['atk',13],['multi',6],['buff',3],['atk',18],['def',16]]},
+};
+const RELICS=[['Brass Wick','◆','Start each combat with 6 Block.'],['Moth Charm','✦','Draw 1 extra card on turn 1.'],['Iron Kettle','●','Heal 4 HP after each combat.'],['Glass Eye','◉','Enemies start Vulnerable 1.']];
+
+/* ---------- run state ---------- */
+let S=null, selected=-1, floats=[];
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function starterDeck(){return ['strike','strike','strike','strike','strike','guard','guard','guard','guard','jab','dash']}
+function newRun(){S={hp:72,maxhp:72,gold:99,deck:starterDeck(),relics:[0],floor:-1,node:null,map:buildMap(),screen:'map',log:[],kills:0,turn:1};return S}
+function log(m){S.log.unshift(m);S.log=S.log.slice(0,6)}
+
+/* ---------- the map: 8 floors of rooms ending in the boss ---------- */
+function buildMap(){
+ const kinds=[['combat','combat','event'],['combat','shop','combat'],['elite','combat','rest'],['combat','event','combat'],['rest','elite','shop'],['combat','combat','event'],['rest','combat','elite'],['boss']];
+ const nodes=[];
+ kinds.forEach((row,f)=>row.forEach((kind,i)=>nodes.push({id:f+'-'+i,floor:f,col:i,kind,x:row.length===1?50:18+i*32,y:92-f*11.5,done:false,next:[]})));
+ nodes.forEach(n=>{nodes.filter(m=>m.floor===n.floor+1).forEach(m=>{if(Math.abs(m.col-n.col)<=1||m.kind==='boss')n.next.push(m.id)})});
+ return nodes;
+}
+const nodeById=id=>S.map.find(n=>n.id===id);
+function available(){ if(S.floor<0)return S.map.filter(n=>n.floor===0); const cur=nodeById(S.node); return cur?cur.next.map(nodeById):[] }
+function enterNode(id){
+ const n=nodeById(id); S.node=id; S.floor=n.floor; n.done=true;
+ if(n.kind==='combat')startCombat(pick([['moth','hound'],['hound','cultist'],['moth','moth','cultist'],['warden']]),false);
+ else if(n.kind==='elite')startCombat([pick(['brute','warden']),pick(['moth','cultist'])],true);
+ else if(n.kind==='boss')startCombat(['boss'],true,true);
+ else if(n.kind==='rest'){S.screen='rest';render()}
+ else if(n.kind==='shop'){S.shop=shuffle([...REWARD_POOL]).slice(0,3).map(id=>({id,price:rnd(45,85),sold:false}));S.screen='shop';render()}
+ else {S.screen='event';render()}
+}
+
+/* ---------- combat ---------- */
+function startCombat(ids,elite,boss){
+ S.screen='combat';S.elite=elite;S.boss=!!boss;S.turn=1;S.block=0;S.str=0;S.pyre=0;S.energy=3;
+ S.draw=shuffle([...S.deck]);S.hand=[];S.discard=[];S.exhaust=[];
+ S.enemies=ids.map((id,i)=>{const f=FOES[id];const hp=f.hp+(elite&&!boss?10:0)+S.floor*2;
+   return{id,name:f.name,hp,maxhp:hp,block:0,str:0,vuln:S.relics.includes(3)?1:0,weak:0,move:i%f.moves.length}});
+ if(S.relics.includes(0))S.block+=6;
+ drawCards(5+(S.relics.includes(1)?1:0));
+ setIntents();log(boss?'The bell tolls under black water.':elite?'An elite blocks the stair!':'Something stirs in the lantern light.');
+ render();
+}
+function setIntents(){S.enemies.forEach(e=>{if(e.hp>0)e.intent=FOES[e.id].moves[e.move%FOES[e.id].moves.length]})}
+function intentText(e){const[k,v]=e.intent;const d=v+e.str;
+ if(k==='atk')return'Intent: Attack '+d; if(k==='multi')return'Intent: Attack '+d+' ×2';
+ if(k==='def')return'Intent: Gain '+v+' Block'; return'Intent: Gain '+v+' Strength'}
+function drawCards(n){for(let i=0;i<n;i++){if(!S.draw.length){S.draw=shuffle(S.discard);S.discard=[]}
+ if(S.draw.length&&S.hand.length<10)S.hand.push(S.draw.pop())}}
+function damageEnemy(e,amt){
+ let d=amt+S.str; if(e.vuln>0)d=Math.floor(d*1.5);
+ const absorbed=Math.min(e.block,d); e.block-=absorbed; d-=absorbed; e.hp-=d;
+ floats.push({txt:'-'+(d+absorbed),x:rnd(58,86),y:rnd(26,44)});
+ log(e.name+' takes '+(d+absorbed)+' damage'+(absorbed?' ('+absorbed+' blocked)':'')+'.');
+ if(e.hp<=0){e.hp=0;S.kills++;log(e.name+' crumbles to ash!')}
+}
+function needsTarget(c){return c.type==='atk'&&!c.all}
+function playCard(i,target){
+ const id=S.hand[i],c=CARDS[id]; if(!c||c.cost>S.energy)return;
+ if(needsTarget(c)&&(target==null||S.enemies[target].hp<=0)){selected=i;render();return}
+ S.energy-=c.cost;S.hand.splice(i,1);selected=-1;
+ const targets=c.all?S.enemies.filter(e=>e.hp>0):(target!=null?[S.enemies[target]]:[]);
+ for(let h=0;h<(c.hits||1);h++)targets.forEach(e=>{if(c.dmg)damageEnemy(e,c.dmg)});
+ targets.forEach(e=>{if(c.vuln)e.vuln+=c.vuln;if(c.weak)e.weak+=c.weak});
+ if(c.block){S.block+=c.block;log('You gain '+c.block+' Block.')}
+ if(c.draw)drawCards(c.draw);
+ if(c.energy)S.energy+=c.energy;
+ if(c.heal)S.hp=Math.min(S.maxhp,S.hp+c.heal);
+ if(c.str){S.str+=c.str;log('Your lantern burns brighter: +1 Strength.')}
+ if(c.pyre){S.pyre+=c.pyre;log('The signal pyre is lit.')}
+ (c.exhaust||c.type==='pwr'?S.exhaust:S.discard).push(id);
+ if(S.enemies.every(e=>e.hp<=0))return winCombat();
+ render();
+}
+function endTurn(){
+ S.discard.push(...S.hand);S.hand=[];selected=-1;
+ for(const e of S.enemies){ if(e.hp<=0)continue; const[k,v]=e.intent;
+  if(k==='atk'||k==='multi'){let d=v+e.str;if(e.weak>0)d=Math.floor(d*.75);
+   for(let h=0;h<(k==='multi'?2:1);h++){const ab=Math.min(S.block,d);S.block-=ab;S.hp-=d-ab;
+    log(e.name+' hits you for '+(d-ab)+(ab?' ('+ab+' blocked)':'')+'.')}}
+  else if(k==='def'){e.block+=v;log(e.name+' braces behind '+v+' Block.')}
+  else{e.str+=v;log(e.name+' gathers strength (+'+v+').')}
+  e.move++; if(e.vuln>0)e.vuln--; if(e.weak>0)e.weak--;
+ }
+ if(S.hp<=0){S.hp=0;S.screen='lose';return render()}
+ S.turn++;S.block=S.pyre;S.energy=3;drawCards(5);setIntents();render();
+}
+function winCombat(){
+ if(S.relics.includes(2))S.hp=Math.min(S.maxhp,S.hp+4);
+ if(S.boss){S.screen='win';return render()}
+ const gold=S.elite?rnd(35,55):rnd(14,28);S.gold+=gold;
+ S.reward={gold,cards:shuffle([...REWARD_POOL]).slice(0,3),
+   relic:S.elite&&S.relics.length<4?S.relics.length:null};
+ S.screen='reward';render();
+}
+function takeReward(id){
+ if(id)S.deck.push(id);
+ if(S.reward.relic!=null&&!S.relics.includes(S.reward.relic))S.relics.push(S.reward.relic);
+ S.screen='map';render();
+}
+
+/* ---------- art: inline SVG silhouettes, all original ---------- */
+function cardArt(kind){
+ const p={flame:'M50 12 C62 34 74 44 74 62 a24 24 0 1 1 -48 0 C26 44 38 34 50 12Z',shield:'M50 10 L78 20 V48 C78 70 64 82 50 90 C36 82 22 70 22 48 V20Z',
+ arc:'M14 74 A44 44 0 0 1 86 74 L74 74 A32 32 0 0 0 26 74Z',spark:'M54 6 L26 56 H46 L40 94 L76 40 H54Z',coat:'M36 14 L14 30 L26 44 V88 H74 V44 L86 30 L64 14 A14 14 0 0 1 36 14Z',
+ smoke:'M28 76 a16 16 0 1 1 8-30 a20 20 0 0 1 38 6 a14 14 0 1 1-4 24Z',bell:'M50 12 a30 30 0 0 1 30 30 c0 22 8 30 12 34 H8 c4-4 12-12 12-34 a30 30 0 0 1 30-30Z',
+ shard:'M50 6 L72 50 L50 94 L28 50Z',wind:'M12 36 H58 a12 12 0 1 0-12-12 M8 56 H74 a12 12 0 1 1-12 12',wall:'M14 30 H86 V84 H14Z M14 48 H86 M14 66 H86 M38 30 V48 M62 48 V66 M38 66 V84',
+ wick:'M46 90 C46 60 40 44 50 22 C60 44 54 60 54 90Z',twin:'M34 20 C42 36 48 42 48 56 a14 14 0 1 1-28 0 C20 42 26 36 34 20Z M68 20 C76 36 82 42 82 56 a14 14 0 1 1-28 0 C54 42 60 36 68 20Z',
+ hand:'M50 14 L60 44 L88 34 L66 58 L84 78 L56 68 L50 92 L44 68 L16 78 L34 58 L12 34 L40 44Z',pyre:'M50 8 L66 44 H86 L70 62 L78 90 H22 L30 62 L14 44 H34Z',
+ storm:'M30 22 a20 20 0 1 1 40 0 a16 16 0 1 1-8 30 H34 a16 16 0 0 1-4-30Z M52 58 L40 82 H52 L46 96 L68 68 H54Z',
+ feast:'M18 58 a32 20 0 0 0 64 0Z M12 58 H88 M50 30 v10 M38 34 c6-8 18-8 24 0',dash:'M14 70 C34 30 58 22 88 26 C64 40 50 56 44 84Z'}[kind]||'M50 12 L86 84 H14Z';
+ return '<svg width="62" height="56" viewBox="0 0 100 100"><path d="'+p+'" fill="#ffb347" stroke="#fde68a" stroke-width="3"/></svg>';
+}
+function foeArt(e){
+ const c=FOES[e.id].hue;
+ const body={moth:'<ellipse cx="50" cy="58" rx="13" ry="26"/><path d="M40 44 C8 18 2 52 34 62Z M60 44 C92 18 98 52 66 62Z" opacity=".75"/>',
+ hound:'<path d="M18 70 L30 40 L58 34 L78 20 L86 34 L70 48 L76 76 L62 76 L56 58 L34 60 L28 78 L16 78Z"/>',
+ warden:'<path d="M50 8 L72 26 V66 L84 92 H16 L28 66 V26Z"/><rect x="40" y="34" width="20" height="6" fill="#0b1620"/>',
+ chanter:'<path d="M50 6 C72 26 78 58 86 94 H14 C22 58 28 26 50 6Z"/><circle cx="50" cy="38" r="11" fill="#0b1620"/>',
+ brute:'<path d="M26 92 L20 44 L36 20 H68 L84 44 L78 92 L62 92 L58 62 H44 L40 92Z"/><circle cx="50" cy="34" r="12"/>',
+ bellkeeper:'<path d="M50 4 a34 34 0 0 1 34 34 c0 26 10 36 14 42 H2 c4-6 14-16 14-42 a34 34 0 0 1 34-34Z"/><circle cx="50" cy="88" r="9"/><rect x="34" y="40" width="32" height="7" fill="#0b1620"/>'}[FOES[e.id].shape];
+ return '<svg width="152" height="140" viewBox="0 0 100 100"><g fill="'+c+'">'+body+'</g><circle cx="43" cy="40" r="3.4" fill="#fff7ed"/><circle cx="57" cy="40" r="3.4" fill="#fff7ed"/></svg>';
+}
+const heroArt='<svg width="146" height="162" viewBox="0 0 100 110"><path d="M50 6 C66 20 70 44 76 104 H24 C30 44 34 20 50 6Z" fill="#155e63"/><path d="M50 6 C60 18 62 30 62 40 H38 C38 30 40 18 50 6Z" fill="#0b2e33"/><circle cx="44" cy="30" r="3" fill="#fde68a"/><circle cx="56" cy="30" r="3" fill="#fde68a"/><rect x="74" y="46" width="16" height="22" rx="4" fill="#451a03" stroke="#ffb347" stroke-width="2"/><circle cx="82" cy="57" r="6" fill="#fde68a"/><path d="M64 52 L76 54" stroke="#155e63" stroke-width="8"/></svg>';
+
+/* ---------- rendering ---------- */
+function header(){
+ return '<header><div class="logo">Lanternfall<small>THE SUNKEN STAIR · A ROGUELIKE DECKBUILDER</small></div>'
+ +'<div class="stat">♥ <b>'+S.hp+'/'+S.maxhp+'</b> <span class="bar"><i style="width:'+(100*S.hp/S.maxhp)+'%"></i></span></div>'
+ +'<div class="stat">◈ <b>'+S.gold+'</b> gold</div><div class="stat">▤ Deck <b>'+S.deck.length+'</b> cards</div>'
+ +'<div class="stat">Floor <b>'+(S.floor+1)+' / 8</b></div>'
+ +'<div class="relics">'+S.relics.map(i=>'<div class="relic" title="'+RELICS[i][0]+': '+RELICS[i][2]+'">'+RELICS[i][1]+'</div>').join('')+'</div></header>';
+}
+function cardHTML(id,i,onclick){
+ const c=CARDS[id],rot=S.hand?((i-((S.hand.length-1)/2))*2.1):0;
+ const un=S.screen==='combat'&&c.cost>S.energy?' unplayable':'';
+ return '<div class="card '+c.type+un+(selected===i?' sel':'')+'" style="transform:rotate('+rot+'deg)" onclick="'+onclick+'">'
+ +'<div class="cost">'+c.cost+'</div>'+(S.screen==='combat'?'<div class="key">'+(i+1)+'</div>':'')
+ +'<h3>'+c.name+'</h3><div class="art">'+cardArt(c.art)+'</div><div class="type">'+({atk:'ATTACK',skl:'SKILL',pwr:'POWER'})[c.type]+' · '+c.rar.toUpperCase()+'</div><p>'+c.text+'</p></div>';
+}
+function renderCombat(){
+ const banner=S.boss?'☠ BOSS — The Drowned Bellkeeper':S.elite?'★ ELITE ENCOUNTER':'Floor '+(S.floor+1)+' — Turn '+S.turn;
+ $('app').innerHTML=header()
+ +'<div class="stage"><div class="moon"></div><div class="hills"></div><div class="pines"></div><div class="floor"></div>'
+ +'<div class="banner">'+banner+'</div><div class="log">'+S.log.map(l=>'• '+l).join('<br>')+'</div>'
+ +floats.map(f=>'<div class="float" style="left:'+f.x+'%;top:'+f.y+'%">'+f.txt+'</div>').join('')
+ +'<div class="hero">'+heroArt+'<div class="name">The Lanternbearer</div><div class="plate">♥ '+S.hp+'/'+S.maxhp
+ +(S.block?' <span class="chip block">⛨ Block '+S.block+'</span>':'')
+ +(S.str?' <span class="chip str">Strength +'+S.str+'</span>':'')
+ +(S.pyre?' <span class="chip vuln">Pyre '+S.pyre+'</span>':'')+'</div></div>'
+ +'<div class="enemies">'+S.enemies.map((e,i)=>'<div class="enemy'+(e.hp<=0?' dead':'')+(selected>=0&&e.hp>0?' targetable':'')+'" onclick="clickEnemy('+i+')">'
+   +(e.hp>0?'<div><span class="intent '+(e.intent[0]==='def'?'def':e.intent[0]==='buff'?'buff':'')+'">'+intentText(e)+'</span></div>':'')
+   +foeArt(e)+'<div class="name">'+e.name+'</div><div class="plate">♥ '+e.hp+'/'+e.maxhp+' <span class="bar"><i style="width:'+(100*e.hp/e.maxhp)+'%"></i></span>'
+   +(e.block?' <span class="chip block">⛨ '+e.block+'</span>':'')+(e.str?' <span class="chip str">Str +'+e.str+'</span>':'')
+   +(e.vuln?' <span class="chip vuln">Vulnerable '+e.vuln+'</span>':'')+(e.weak?' <span class="chip weak">Weak '+e.weak+'</span>':'')
+   +'</div></div>').join('')+'</div></div>'
+ +'<div class="handzone"><div class="pile"><div class="stack">'+S.draw.length+'</div><label>DRAW PILE</label></div>'
+ +'<div class="energy"><div>'+S.energy+'/3<small>ENERGY</small></div></div>'
+ +'<div class="hand">'+S.hand.map((id,i)=>cardHTML(id,i,'clickCard('+i+')')).join('')+'</div>'
+ +'<div class="side"><button class="btn" onclick="endTurn()">End Turn ⏎</button><div class="stat">Discard <b>'+S.discard.length+'</b> · Exhaust <b>'+S.exhaust.length+'</b></div></div>'
+ +'<div class="pile discard"><div class="stack">'+S.discard.length+'</div><label>DISCARD</label></div></div>'
+ +'<div class="hint">'+(selected>=0?'Choose a glowing enemy to strike — or press Esc to cancel.':'Click a card (or press 1–'+S.hand.length+'), then a target. E ends your turn. Read the intent badges before you commit!')+'</div>';
+ floats=[];
+}
+function clickCard(i){const c=CARDS[S.hand[i]];if(c.cost>S.energy)return;
+ if(needsTarget(c)){selected=selected===i?-1:i;render()}else playCard(i,null)}
+function clickEnemy(i){if(selected>=0)playCard(selected,i)}
+const NODE_ICON={combat:'⚔',elite:'★',rest:'⌂',shop:'◈',event:'?',boss:'☠'};
+const NODE_NAME={combat:'Combat',elite:'Elite',rest:'Rest',shop:'Shop',event:'Event',boss:'BOSS'};
+function renderMap(){
+ const avail=new Set(available().map(n=>n.id));
+ let lines='';
+ S.map.forEach(n=>n.next.forEach(id=>{const m=nodeById(id);
+  lines+='<line x1="'+n.x+'%" y1="'+n.y+'%" x2="'+m.x+'%" y2="'+m.y+'%" stroke="'+(n.done?'#f59e0b':'#3d5a6b')+'" stroke-width="2.5" stroke-dasharray="6 5"/>'}));
+ $('app').innerHTML=header()+'<div class="panel"><h2>The Sunken Stair</h2>'
+ +'<div class="sub">Eight floors down to the Drowned Bellkeeper. Pick a glowing room — every run draws a different road, deck and fate.</div>'
+ +'<div class="mapwrap"><svg width="100%" height="100%" style="position:absolute;inset:0">'+lines+'</svg>'
+ +S.map.map(n=>'<div class="node '+(n.kind==='boss'?'boss ':'')+(n.done?'done':avail.has(n.id)?'avail':'')+'" style="left:'+n.x+'%;top:'+n.y+'%" '
+   +(avail.has(n.id)?'onclick="enterNode(\''+n.id+'\')" title="Enter: '+NODE_NAME[n.kind]+'"':'')+'>'+NODE_ICON[n.kind]+'<span>'+NODE_NAME[n.kind]+'</span></div>').join('')
+ +'</div><div class="hint">⚔ Combat &nbsp; ★ Elite (relic!) &nbsp; ⌂ Rest &nbsp; ◈ Shop &nbsp; ? Event &nbsp; ☠ Boss — the run ends at the bell, one way or another.</div></div>';
+}
+function renderReward(){
+ $('app').innerHTML=header()+'<div class="panel"><h2>Victory!</h2>'
+ +'<div class="sub">You claim <b style="color:var(--amber)">◈ '+S.reward.gold+' gold</b>'
+ +(S.reward.relic!=null?' and the relic <b style="color:var(--amber)">'+RELICS[S.reward.relic][0]+'</b> — '+RELICS[S.reward.relic][2]:'')
+ +'. Add one card to your deck ('+S.deck.length+' cards), or skip to keep it lean:</div>'
+ +'<div class="choices">'+S.reward.cards.map(id=>cardHTML(id,0,"takeReward('"+id+"')")).join('')+'</div>'
+ +'<button class="btn bigbtn" onclick="takeReward(null)">Skip — keep the deck lean</button></div>';
+}
+function renderSimple(){
+ let h=header();
+ if(S.screen==='rest')h+='<div class="panel end"><h2>⌂ A Dry Landing</h2><p>The lantern steadies. Rest and heal 30% of your health,<br>or hone a Strike into a Bell Hammer for the road ahead.</p>'
+  +'<button class="btn" onclick="restHeal()">Rest — heal '+Math.floor(S.maxhp*.3)+' HP</button> <button class="btn" onclick="restUpgrade()">Upgrade a Strike</button></div>';
+ else if(S.screen==='shop')h+='<div class="panel"><h2>◈ The Toll-Keeper’s Stall</h2><div class="sub">“Coin for cards, bearer. No refunds under water.” You have ◈ '+S.gold+'.</div><div class="shoprow">'
+  +S.shop.map((s,i)=>'<div>'+cardHTML(s.id,0,'buyCard('+i+')')+'<div class="price">'+(s.sold?'SOLD':'◈ '+s.price)+'</div></div>').join('')
+  +'</div><button class="btn bigbtn" onclick="leaveRoom()">Leave the stall</button></div>';
+ else if(S.screen==='event')h+='<div class="panel end"><h2>? A Sunken Shrine</h2><p>Coins glint in black water. Offer 25 gold for a blessing,<br>or wade in and take what the dark gives you.</p>'
+  +'<button class="btn" onclick="eventOffer()">Offer ◈25 — heal 15</button> <button class="btn" onclick="eventWade()">Wade in — gain a card, lose 6 HP</button></div>';
+ else if(S.screen==='win')h+='<div class="panel end"><h2>☀ The Bell Rings Clear</h2><p>The Drowned Bellkeeper sinks, and dawn finds the stair.<br>You finished with '+S.hp+' HP, a '+S.deck.length+'-card deck, '+S.relics.length+' relics and '+S.kills+' foes felled.</p>'
+  +'<button class="btn" onclick="restart()">Descend Again (R)</button></div>';
+ else if(S.screen==='lose')h+='<div class="panel end"><h2>☠ The Lantern Goes Out</h2><p>The stair keeps another bearer. You reached floor '+(S.floor+1)+' with a '+S.deck.length+'-card deck.<br>Every run teaches the dark a new name — yours.</p>'
+  +'<button class="btn" onclick="restart()">Try Another Run (R)</button></div>';
+ $('app').innerHTML=h;
+}
+function restHeal(){S.hp=Math.min(S.maxhp,S.hp+Math.floor(S.maxhp*.3));leaveRoom()}
+function restUpgrade(){const i=S.deck.indexOf('strike');if(i>=0)S.deck[i]='heavy';leaveRoom()}
+function buyCard(i){const s=S.shop[i];if(s.sold||S.gold<s.price)return;S.gold-=s.price;s.sold=true;S.deck.push(s.id);render()}
+function eventOffer(){if(S.gold>=25){S.gold-=25;S.hp=Math.min(S.maxhp,S.hp+15)}leaveRoom()}
+function eventWade(){S.hp=Math.max(1,S.hp-6);S.deck.push(pick(REWARD_POOL));leaveRoom()}
+function leaveRoom(){S.screen='map';render()}
+function restart(){newRun();location.hash='map';render()}
+function render(){({combat:renderCombat,map:renderMap,reward:renderReward}[S.screen]||renderSimple)()}
+document.addEventListener('keydown',e=>{
+ if(e.key==='r'||e.key==='R'){if(S.screen==='win'||S.screen==='lose')restart();return}
+ if(S.screen!=='combat')return;
+ if(e.key==='Escape'){selected=-1;render()}
+ else if(e.key==='e'||e.key==='E'||e.key==='Enter')endTurn();
+ else{const n=parseInt(e.key);if(n>=1&&n<=S.hand.length)clickCard(n-1)}
+});
+
+/* ---------- screenshot / demo states via URL hash ---------- */
+function demoState(hash){
+ newRun();
+ if(hash==='#map'){S.floor=2;S.node='2-1';S.map.forEach(n=>{if(n.floor<2)n.done=true});S.map.find(n=>n.id==='2-1').done=true;
+   S.deck.push('heavy','pierce','rally');S.relics=[0,1];S.hp=58;S.gold=137;S.screen='map'}
+ else if(hash==='#reward'){S.floor=1;S.deck.push('cleave','oil');S.relics=[0,1];S.hp=61;S.gold=124;
+   S.reward={gold:42,cards:['storm','twin','pyre'],relic:2};S.screen='reward'}
+ else if(hash==='#boss'){S.floor=7;S.node='7-0';S.deck.push('heavy','storm','focus','wall','twin','siphon');S.relics=[0,1,2,3];S.hp=54;S.gold=88;
+   startCombat(['boss'],true,true);S.hand=['heavy','storm','guard','jab','feint'];S.draw=S.deck.slice(0,6);S.discard=['strike','guard','dash'];
+   S.block=9;S.str=1;S.enemies[0].hp=86;S.enemies[0].vuln=2;S.enemies[0].intent=['multi',6];
+   log('Glass Eye: the Bellkeeper starts Vulnerable.')}
+ else{ /* #combat and default: a rich mid-fight */
+   S.floor=2;S.node='2-0';S.deck.push('cleave','pierce','rally','oil');S.relics=[0,1];S.hp=58;S.gold=137;
+   startCombat(['hound','cultist'],false);
+   S.hand=['pierce','cleave','guard','jab','rally'];S.draw=S.deck.slice(0,7);S.discard=['strike','guard','dash'];
+   S.block=6;S.turn=3;S.enemies[0].hp=21;S.enemies[0].vuln=1;S.enemies[0].intent=['multi',4];
+   S.enemies[1].hp=30;S.enemies[1].block=0;S.enemies[1].str=2;S.enemies[1].intent=['atk',7];
+   S.log=['Turn 3 — read the intents, then commit.','Cinder Hound is Vulnerable: hits land half again as hard.','Hollow Chanter gathered strength (+2).'];}
+ render();
+}
+window.addEventListener('hashchange',()=>demoState(location.hash));
+demoState(location.hash);
+</script></body></html>
